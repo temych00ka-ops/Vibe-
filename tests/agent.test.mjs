@@ -41,6 +41,15 @@ test('при запрете инструмент возвращает ошибк
     return {role:'assistant',content:'Доступ отключён.'};
   }});
 });
+test('обычный чат не запрашивает инструменты и обходится одним запросом',async () => {
+  const events = [];
+  await runAgent({...params,allowed:false,request:async payload => {
+    assert.equal(payload.tools,undefined);
+    assert.doesNotMatch(payload.messages[0].content,/run_js/);
+    return answer;
+  },log:type => events.push(type)});
+  assert.deepEqual(events,['request','answer']);
+});
 test('прямой ответ не создаёт фиктивный вызов',async () => {
   const events = [];
   await runAgent({...params,request:async () => answer,log:type=>events.push(type)});

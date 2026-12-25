@@ -44,7 +44,7 @@ function renderSteps() {
     let hint = stages[type][1];
     if (data) {
       row.className = 'event';
-      if (type === 'request') hint = data.model + ' · tools[' + data.tools.length + ']';
+      if (type === 'request') hint = data.model + (data.tools ? ' · tools[' + data.tools.length + ']' : ' · обычный чат');
       if (type === 'intent') hint = 'tool_calls → ' + data.tool_calls.map(c => c.function.name).join(', ');
       if (type === 'repeat') hint = 'role: tool → ' + data.model;
       if (data.content && type !== 'intent') {
@@ -71,7 +71,8 @@ function record(type, data) {
   renderSteps();
   if (type === 'answer') {
     const results = events.filter(e => e.type === 'tool');
-    if (!results.length) status('Модель ответила без инструмента', 'warn');
+    if (!results.length && !$('allowTools').checked) status('Ответ без инструментов', 'done');
+    else if (!results.length) status('Модель ответила без инструмента', 'warn');
     else if (results.some(r => r.data.content.startsWith('ERROR:'))) status('Инструмент вернул ошибку', 'warn');
     else status('Цикл завершён', 'done');
   } else if (type === 'error') status('Остановлено', 'warn');
@@ -187,10 +188,28 @@ async function send(question) {
   renderSteps();
   prompt.value = '';
   say('user', question);
-  const pending = say('assistant','Обрабатываю запрос…');
+  const pending = say('assistant','Подключаюсь к Ollama…');
+  const start = Date.now();
+  const limit = 120;
+  const timer = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), limit * 1000);
+  let diagnostic = '';
+  const tick = setInterval(async () => {
+    const elapsed = Math.floor((Date.now() - start) / 1000);
+    const step = events.at(-1)?.type === 'repeat' ? 'Жду ответ после инструмента' : 'Жду ответ Ollama';
+    pending.lastChild.textContent = step + ' · ' + models.value + ' · ' + elapsed + ' с из ' + limit + diagnostic;
+    if (elapsed < 5 || elapsed % 10 !== 5) return;
+    try {
+      const response = await api('ps', null, AbortSignal.timeout(3000));
+      const {models:list} = await response.json();
+      diagnostic = list.some(m => m.name === models.value) ?
+        '\nМодель в памяти.' : '\nМодели пока нет в памяти. При первом запуске загрузка может занять время.';
+    } catch {
+      diagnostic = '\nНе удалось проверить состояние Ollama. Выполните ollama ps в терминале.';
+    }
+  }, 1000);
   try {
     if (!system) {
-      const res = await fetch('system.md');
+      const res = await fetch('system.md', {signal:controller.signal});
       if (!res.ok) throw Error('Не удалось прочитать system.md');
       system = (await res.text()).trim();
     }
@@ -201,12 +220,16 @@ async function send(question) {
     say('assistant', answer);
   } catch (e) {
     pending.remove();
-    const content = controller.signal.aborted ? 'Запрос отменён.' :
+    const content = controller.signal.reason?.name === 'TimeoutError' ?
+      'За ' + limit + ' с ответ не получен.' + diagnostic + '\nПроверьте модель в терминале командой ollama run ' + models.value + ' "Сколько будет 17*19?"' :
+      controller.signal.aborted ? 'Запрос отменён.' :
       e.message === 'Failed to fetch' ? 'Проверьте, запущена ли Ollama, и обновите страницу.' : e.message;
     record('error', {content});
     say('error', content);
     prompt.value = question;
   } finally {
+    clearTimeout(timer);
+    clearInterval(tick);
     busy(null);
     prompt.focus({preventScroll:true});
   }
@@ -223,7 +246,10 @@ prompt.onkeydown = e => {
   }
 };
 for (const button of document.querySelectorAll('[data-example]')) {
-  button.onclick = () => send(examples[button.dataset.example]);
+  button.onclick = () => {
+    const question = examples[button.dataset.example];
+    send($('allowTools').checked ? question : question.split(' Используй')[0]);
+  };
 }
 $('reset').onclick = () => {
   history = [];

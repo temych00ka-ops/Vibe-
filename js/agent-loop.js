@@ -5,11 +5,15 @@ export const MAX_STEPS = 5;
 
 export async function runAgent({model, system, history = [], question, allowed, signal,
                                 log = () => {}, request = chat}) {
+  if (!allowed) {
+    system = 'Ты — Vibe, учебный помощник. Отвечай кратко на русском языке. Инструменты отключены. Решай самостоятельно.';
+  }
   const messages = [{role:'system', content:system}, ...history, {role:'user', content:question}];
   for (let round = 1; round <= MAX_STEPS; round++) {
     signal?.throwIfAborted();
-    const payload = {model, messages:[...messages], tools, stream:false, think:false,
+    const payload = {model, messages:[...messages], stream:false, think:false,
       options:{temperature:0, num_ctx:4096, num_predict:512}};
+    if (allowed) payload.tools = tools;
     log(round === 1 ? 'request' : 'repeat', payload);
     const message = await request(payload, signal);
     signal?.throwIfAborted();

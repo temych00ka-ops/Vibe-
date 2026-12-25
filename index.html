@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vibe — учебный ИИ-агент</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.2M12 12h.2M16 12h.2M8 16h.2M12 16h.2M16 16h.2"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="flow" viewBox="0 0 24 24"><path d="M4 13a8 8 0 0 0 14 4l2-3m0 5v-5h-5M20 11A8 8 0 0 0 6 7L4 10m0-5v5h5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="voice" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+</svg>
+<header><div class="bar">
+  <div class="brand"><img src="logo.svg" alt="" width="38">Vibe</div>
+  <span class="tagline">Учебный ИИ-агент</span>
+  <label class="model"><i id="dot"></i><select id="models" aria-label="Модель Ollama"><option>Проверка…</option></select></label>
+  <button id="reset"><svg><use href="#plus"/></svg>Новый чат</button>
+</div></header>
+<main>
+<section class="chat">
+  <div id="connect" role="status" hidden></div>
+  <div id="dialog">
+    <div id="welcome">
+      <img src="robot.svg" class="robot" alt="">
+      <h1>С чего начнём?</h1>
+      <p>Задайте вопрос или выберите пример для запуска агента.</p>
+      <div class="cards">
+        <button data-example="0"><b><svg><use href="#calc"/></svg></b>Вычислить<span>17 × 19</span></button>
+        <button data-example="1"><b>Аа</b>Посчитать буквы<span>«с» в «миссисипи»</span></button>
+        <button data-example="2"><b><svg><use href="#book"/></svg></b>Разобрать тему<span>Агентский цикл</span></button>
+      </div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+  </div>
+  <div class="bottom">
+    <form id="composer">
+      <textarea id="prompt" rows="2" aria-label="Сообщение" maxlength="2000" placeholder="Напишите сообщение…"></textarea>
+      <div class="actions">
+        <label class="switch"><input id="allowTools" type="checkbox" checked><i></i>Инструменты</label>
+        <button id="mic" type="button" aria-label="Голосовой ввод" title="Голосовой ввод"><svg><use href="#voice"/></svg></button>
+        <button id="send" type="submit" aria-label="Отправить" title="Отправить"><svg><use href="#arrow"/></svg></button>
+      </div>
+    </form>
+    <div class="meta"><span id="ctxInfo">Контекст пуст</span><button id="summarize" disabled>Сжать историю</button></div>
+  </div>
+</section>
+<aside>
+  <div class="heading"><svg><use href="#flow"/></svg><h2>Агентский цикл</h2></div>
+  <div id="status" role="status">Ожидание запроса</div>
+  <div id="steps"></div>
+  <button id="download" disabled><svg><use href="#down"/></svg>Скачать журнал JSON</button>
+</aside>
+</main>
+<script>if(location.protocol==='file:'){const c=document.getElementById('connect'); c.hidden=false;c.textContent='Для запуска откройте start.bat (Windows) или выполните python3 start.py из папки проекта.'}</script>
+</body></html>
